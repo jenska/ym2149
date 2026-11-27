@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog and this project follows Semantic Versioning.
 
+## [1.3.2] - 2026-11-27
+
+### Changed
+
+- Dependencies updated: `github.com/jenska/m68kemu` v1.9.0 (with m68kasm
+  v1.6.7 and m68kdasm v1.4.2), `ebiten` v2.10.6, `oto` v3.5.1 and
+  `golang.org/x/term` v0.48.0.
+
 ## [1.3.1] - 2026-10-11
 
 ### Changed
