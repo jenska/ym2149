@@ -215,6 +215,8 @@ The `github.com/jenska/ym2149/emulation` package currently exposes:
 - `(*Chip).DrainChannelF32(ch int, dst []float32) int` — per-channel PCM (needs `Config.ChannelTaps`)
 - `(*Chip).ChannelTapsEnabled() bool`
 - `(*Chip).BufferedChannelSamples() int`
+- `(*Chip).MarshalBinary() ([]byte, error)` / `UnmarshalBinary([]byte) error` — save states
+- `(*ClockDomain).MarshalBinary() ([]byte, error)` / `UnmarshalBinary([]byte) error`
 
 The library is safe to call from concurrent goroutines, which keeps it practical for a future emulator thread driving chip state while an audio thread drains samples.
 
@@ -236,6 +238,26 @@ chip.Step(40_000)               // advance once; writes land at their cycle
 Writes are applied in scheduling order at the top of their target cycle,
 before that cycle is integrated. A write whose cycle already passed is applied
 at the start of the next `Step`. `Reset` clears the queue.
+
+### Save states
+
+`Chip` and `ClockDomain` implement `encoding.BinaryMarshaler` and
+`encoding.BinaryUnmarshaler`, so an emulator can snapshot them directly, with
+`encoding/gob`, or as bus devices of a CPU core that collects such state:
+
+```go
+data, _ := chip.MarshalBinary()   // registers, generators, resampler phase, pending writes
+// ...
+if err := chip.UnmarshalBinary(data); err != nil { /* ErrStateMismatch or ErrStateCorrupt */ }
+```
+
+A restored chip produces exactly the samples the saved one would have, from
+the same cycle on: the tone, noise and envelope counters, the noise LFSR, the
+envelope position and the timed writes still queued are all part of the
+state. Configuration and the PCM already queued for the host are not;
+`UnmarshalBinary` leaves the sample buffers as they are. Loading into a chip
+with another `ClockHz` or `OutputSampleRate` returns `ErrStateMismatch`, and a
+malformed state returns `ErrStateCorrupt`; either way the chip is unchanged.
 
 ### Per-channel taps
 

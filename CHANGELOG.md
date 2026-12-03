@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog and this project follows Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+
+- Save states for the emulation core: `Chip` and `ClockDomain` implement
+  `encoding.BinaryMarshaler` and `encoding.BinaryUnmarshaler`. A chip's state
+  covers the registers, the tone, noise and envelope generators with their
+  counters, the port input latches, the resampler phase and pending timed
+  writes, so a restored chip continues sample for sample. Loads are checked
+  in full before anything changes and fail with `ErrStateMismatch` (other
+  clock or sample rate) or `ErrStateCorrupt`.
+
 ## [1.3.2] - 2026-11-27
 
 ### Changed

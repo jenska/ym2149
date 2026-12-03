@@ -513,17 +513,23 @@ func (c *Chip) advanceNoiseLocked() {
 	c.noiseOutput = c.noiseLFSR&0x1 != 0
 }
 
-func (c *Chip) reloadEnvelopeLocked(shape byte) {
-	c.envAttack = 0
+// envelopeShape decodes an envelope shape (R13 bits 0-3) into the attack the
+// envelope starts with and its hold and alternate behaviour.
+func envelopeShape(shape byte) (attack int, hold, alternate bool) {
 	if shape&0x04 != 0 {
-		c.envAttack = envelopeSteps - 1
+		attack = envelopeSteps - 1
 	}
-	c.envHold = shape&0x01 != 0
-	c.envAlternate = shape&0x02 != 0
+	hold = shape&0x01 != 0
+	alternate = shape&0x02 != 0
 	if shape&0x08 == 0 {
-		c.envHold = true
-		c.envAlternate = c.envAttack != 0
+		hold = true
+		alternate = attack != 0
 	}
+	return attack, hold, alternate
+}
+
+func (c *Chip) reloadEnvelopeLocked(shape byte) {
+	c.envAttack, c.envHold, c.envAlternate = envelopeShape(shape)
 	c.envHolding = false
 	c.envCounter = 0
 	c.envStep = envelopeSteps - 1
